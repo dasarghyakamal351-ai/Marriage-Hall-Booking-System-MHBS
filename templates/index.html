@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Find a hall{% endblock %}
+{% block head %}
+<style>
+.hero{background:var(--sindoor);color:#fff;padding:2.75rem 0 5.5rem;
+  background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.13) 1.5px,transparent 1.6px);background-size:22px 22px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:700;max-width:16ch;margin-bottom:.4rem}
+.hero p{margin:0;max-width:52ch;color:#fbe3e0;font-size:1.08rem}
+.search{background:#fff;border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:8px;padding:1.25rem;
+  margin-top:-3.6rem;display:grid;gap:1rem;grid-template-columns:repeat(4,1fr) auto;align-items:end;box-shadow:0 10px 30px rgba(60,20,25,.12)}
+.search .btn{height:2.75rem}
+.banner{margin:1.5rem 0 1rem;padding:.8rem 1rem;border-radius:6px;background:#fff;border-left:4px solid var(--gold);font-weight:500}
+.banner.warn{background:var(--warn-bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1.25rem;margin-top:1rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.2rem;display:flex;flex-direction:column;gap:.6rem}
+.card h3{font-size:1.25rem;margin:0}
+.card .loc{color:var(--muted);font-size:.92rem}
+.card .desc{font-size:.95rem;flex:1}
+.facts{display:flex;gap:1.5rem;border-top:1px solid var(--line);padding-top:.7rem;font-size:.92rem}
+.facts b{display:block;font-size:1.05rem}
+.card .foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+#results{transition:opacity .15s}
+#results.loading{opacity:.55}
+@media (max-width:900px){.search{grid-template-columns:1fr 1fr}.search .btn{grid-column:1/-1}}
+</style>
+{% endblock %}
+{% block hero %}
+<section class="hero"><div class="wrap">
+  <h1>Find a hall that is free on your date.</h1>
+  <p>Filter by locality and guest count, then pick a date and session to see which halls you can book right now.</p>
+</div></section>
+<div class="wrap">
+  <form class="search" id="search" method="get" action="{{ url_for('index') }}">
+    <div><label for="locality">Locality</label>
+      <select id="locality" name="locality">
+        <option value="">All localities</option>
+        {% for l in localities %}<option value="{{ l }}" {{ 'selected' if l==f_locality }}>{{ l }}</option>{% endfor %}
+      </select></div>
+    <div><label for="guests">Minimum guests</label>
+      <input id="guests" name="guests" type="number" min="1" placeholder="e.g. 300" value="{{ f_guests }}"></div>
+    <div><label for="event_date">Event date</label>
+      <input id="event_date" name="event_date" type="date" min="{{ today }}" value="{{ f_date }}"></div>
+    <div><label for="session">Session</label>
+      <select id="session" name="session">
+        <option value="">Select session</option>
+        {% for s in sessions %}<option value="{{ s }}" {{ 'selected' if s==f_session }}>{{ s }}</option>{% endfor %}
+      </select></div>
+    <button class="btn" type="submit">Search halls</button>
+  </form>
+</div>
+{% endblock %}
+{% block content %}
+<div id="results" aria-live="polite">{% include "_halls.html" %}</div>
+<script>
+(function(){
+  var form=document.getElementById('search'), box=document.getElementById('results'), t=null;
+  function refresh(){
+    var qs=new URLSearchParams(new FormData(form)); qs.set('partial','1');
+    box.classList.add('loading');
+    fetch(form.action+'?'+qs.toString()).then(function(r){return r.text()}).then(function(html){
+      box.innerHTML=html; box.classList.remove('loading');
+      var shown=new URLSearchParams(new FormData(form)); history.replaceState(null,'','?'+shown.toString());
+    }).catch(function(){box.classList.remove('loading')});
+  }
+  form.addEventListener('input',function(){clearTimeout(t); t=setTimeout(refresh,250)});
+  form.addEventListener('submit',function(e){e.preventDefault(); refresh()});
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% if message %}<div class="banner {{ 'warn' if notice }}">{{ message }}</div>{% endif %}
+<div class="grid">
+{% for h in halls %}
+  <article class="card">
+    <div class="foot">
+      <h3>{{ h.name }}</h3>
+      {% if h.available is true %}<span class="badge free">Available</span>
+      {% elif h.available is false %}<span class="badge taken">Booked</span>{% endif %}
+    </div>
+    <div class="loc">{{ h.locality }}, Kolkata region</div>
+    <p class="desc">{{ h.description }}</p>
+    <div class="facts">
+      <div><b>{{ h.capacity }}</b>guests</div>
+      <div><b>{{ h.base_rent|inr }}</b>hall rent per session</div>
+    </div>
+    <div class="foot">
+      <span class="loc">Full-Day is 1.5x rent</span>
+      {% if h.available is false %}
+        <span class="btn small disabled" aria-disabled="true">Not available</span>
+      {% else %}
+        <a class="btn small" href="{{ url_for('book', hall_id=h.id, event_date=event_date, session=session) }}">Book this hall</a>
+      {% endif %}
+    </div>
+  </article>
+{% endfor %}
+</div>

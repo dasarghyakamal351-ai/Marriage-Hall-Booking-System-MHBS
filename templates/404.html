@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<h2 style="margin-top:2rem">We could not find that page</h2>
+<p>The address may be mistyped. <a href="{{ url_for('index') }}">Go back to hall search</a>.</p>
+{% endblock %}

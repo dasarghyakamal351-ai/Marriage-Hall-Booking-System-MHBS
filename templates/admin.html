@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block head %}
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin:1.2rem 0 2rem}
+.kpi{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:1rem 1.1rem}
+.kpi .n{font-family:var(--serif);font-size:1.8rem;font-weight:700;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:.9rem}
+.cols{display:grid;grid-template-columns:1fr 1.5fr;gap:2rem;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.4rem}
+.field{margin-bottom:1rem}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<h2 style="margin-top:2rem">Admin dashboard</h2>
+<div class="kpis">
+  <div class="kpi"><div class="n">{{ stats.total_bookings or 0 }}</div><div class="l">Total bookings</div></div>
+  <div class="kpi"><div class="n">{{ stats.confirmed or 0 }}</div><div class="l">Confirmed events</div></div>
+  <div class="kpi"><div class="n">{{ stats.revenue|inr }}</div><div class="l">Revenue (confirmed)</div></div>
+  <div class="kpi"><div class="n">{{ stats.advance|inr }}</div><div class="l">Advance collected</div></div>
+  <div class="kpi"><div class="n">{{ stats.cancelled or 0 }}</div><div class="l">Cancelled</div></div>
+</div>
+
+<div class="cols">
+  <section class="panel">
+    <h3>Add a marriage hall</h3>
+    {% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    <form method="post" action="{{ url_for('add_hall') }}" novalidate>
+      <div class="field"><label for="name">Hall name</label><input id="name" name="name" required value="{{ v.get('name','') }}"></div>
+      <div class="field"><label for="locality">Locality</label><input id="locality" name="locality" required value="{{ v.get('locality','') }}"></div>
+      <div class="field"><label for="capacity">Guest capacity</label><input id="capacity" name="capacity" type="number" min="1" required value="{{ v.get('capacity','') }}"></div>
+      <div class="field"><label for="base_rent">Base rent per session (INR)</label><input id="base_rent" name="base_rent" type="number" min="1" required value="{{ v.get('base_rent','') }}">
+        <div class="hint">Full-Day bookings are charged 1.5 times this rent.</div></div>
+      <div class="field"><label for="description">Description</label><textarea id="description" name="description">{{ v.get('description','') }}</textarea></div>
+      <button class="btn" type="submit">Add hall</button>
+    </form>
+  </section>
+
+  <section>
+    <h3>Halls</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Hall</th><th>Locality</th><th class="num">Capacity</th><th class="num">Base rent</th><th class="num">Confirmed</th></tr></thead>
+      <tbody>
+      {% for h in halls %}
+        <tr><td>{{ h.name }}</td><td>{{ h.locality }}</td><td class="num">{{ h.capacity }}</td><td class="num">{{ h.base_rent|inr }}</td><td class="num">{{ h.confirmed }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

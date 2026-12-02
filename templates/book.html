@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Book {{ hall.name }}{% endblock %}
+{% block head %}
+<style>
+.page{display:grid;grid-template-columns:1.4fr 1fr;gap:2rem;margin-top:2rem;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.4rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.field{margin-bottom:1rem}
+.row .field{margin-bottom:0}
+#avail{padding:.7rem .9rem;border-radius:6px;margin-bottom:1rem;font-weight:500;background:var(--wash)}
+#avail.free{background:var(--ok-bg);color:#145336}
+#avail.taken{background:var(--bad-bg);color:#7d1a14}
+.quote{position:sticky;top:1rem}
+.quote dl{margin:0}
+.quote .line{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.quote dt{color:var(--muted)} .quote dt small{display:block;font-size:.8rem}
+.quote dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.quote .total{font-family:var(--serif);font-size:1.25rem;border-bottom:2px solid var(--ink)}
+.quote .due{background:var(--warn-bg);padding:.7rem;border-radius:6px;margin-top:.8rem;border:0}
+.empty{color:var(--muted)}
+@media (max-width:860px){.page{grid-template-columns:1fr}.quote{position:static}.row{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="panel">
+    <h2>Book {{ hall.name }}</h2>
+    <p class="hint" style="margin-top:-.2rem">{{ hall.locality }}. Holds up to {{ hall.capacity }} guests.</p>
+    {% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    <form method="post" id="bookform" novalidate>
+      <div class="row">
+        <div class="field"><label for="customer_name">Customer name</label>
+          <input id="customer_name" name="customer_name" required value="{{ v.get('customer_name','') }}"></div>
+        <div class="field"><label for="phone">Mobile number</label>
+          <input id="phone" name="phone" inputmode="numeric" maxlength="10" required placeholder="10 digits" value="{{ v.get('phone','') }}"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="event_date">Event date</label>
+          <input id="event_date" name="event_date" type="date" min="{{ today }}" required value="{{ v.get('event_date','') }}"></div>
+        <div class="field"><label for="session">Session</label>
+          <select id="session" name="session" required>
+            <option value="">Select session</option>
+            {% for s in sessions %}<option value="{{ s }}" {{ 'selected' if v.get('session')==s }}>{{ s }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div id="avail" role="status">Choose a date and session to check availability.</div>
+      <div class="row">
+        <div class="field"><label for="guests">Number of guests</label>
+          <input id="guests" name="guests" type="number" min="1" max="{{ hall.capacity }}" required value="{{ v.get('guests','') }}">
+          <div class="hint">Maximum {{ hall.capacity }}</div></div>
+        <div class="field"><label for="decor">Decor</label>
+          <select id="decor" name="decor">
+            {% for k, price in decor_options.items() %}<option value="{{ k }}" {{ 'selected' if v.get('decor','None')==k }}>{{ k }}{% if price %} ({{ price|inr }}){% endif %}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div class="field"><label for="package_id">Catering package</label>
+        <select id="package_id" name="package_id" required>
+          <option value="">Select package</option>
+          {% for p in packages %}<option value="{{ p.id }}" {{ 'selected' if v.get('package_id')==p.id|string }}>{{ p.name }} ({{ p.price_per_plate|inr }} per plate)</option>{% endfor %}
+        </select>
+        <div class="hint" id="pkgdesc"></div></div>
+      <button class="btn" type="submit" id="submitbtn">Confirm booking</button>
+      <a class="btn ghost" href="{{ url_for('index') }}">Back to search</a>
+    </form>
+  </section>
+
+  <aside class="panel quote" aria-live="polite">
+    <h3>Price summary</h3>
+    <div id="quote"><p class="empty">Enter session, guests and package to see the price.</p></div>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var HALL={{ hall.id }}, PKGDESC={ {% for p in packages %}"{{ p.id }}":{{ p.description|tojson }}{{ "," if not loop.last }}{% endfor %} };
+  var $=function(id){return document.getElementById(id)};
+  function inr(n){n=Math.round(n);var s=String(Math.abs(n));if(s.length>3){s=s.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+s.slice(-3)}return '₹'+s}
+  var availOK=true;
+
+  function checkAvail(){
+    var d=$('event_date').value, s=$('session').value, box=$('avail');
+    if(!d||!s){box.className='';box.textContent='Choose a date and session to check availability.';availOK=true;return}
+    fetch('/api/availability?hall_id='+HALL+'&event_date='+encodeURIComponent(d)+'&session='+encodeURIComponent(s))
+      .then(function(r){return r.json()}).then(function(j){
+        box.textContent=j.message; box.className=j.available===true?'free':(j.available===false?'taken':'');
+        availOK=j.available!==false; $('submitbtn').disabled=!availOK;
+      });
+  }
+  function quote(){
+    $('pkgdesc').textContent=PKGDESC[$('package_id').value]||'';
+    var q=new URLSearchParams({hall_id:HALL,session:$('session').value,guests:$('guests').value,package_id:$('package_id').value,decor:$('decor').value});
+    fetch('/api/quote?'+q).then(function(r){return r.json()}).then(function(j){
+      var box=$('quote');
+      if(!j.ok){box.innerHTML='<p class="empty">Enter session, guests and package to see the price.</p>';return}
+      var mult=j.multiplier===1.5?'Full-Day rate, 1.5x':'Standard session rate';
+      box.innerHTML='<dl>'+
+        '<div class="line"><dt>Hall rent<small>'+mult+'</small></dt><dd>'+inr(j.hall_rent)+'</dd></div>'+
+        '<div class="line"><dt>Catering<small>'+$('guests').value+' guests x '+inr(j.rate)+'</small></dt><dd>'+inr(j.catering)+'</dd></div>'+
+        '<div class="line"><dt>Decor</dt><dd>'+inr(j.decor)+'</dd></div>'+
+        '<div class="line total"><dt>Total</dt><dd>'+inr(j.total)+'</dd></div>'+
+        '<div class="line"><dt>Advance now<small>{{ advance_pct }}% of total</small></dt><dd>'+inr(j.advance)+'</dd></div>'+
+        '<div class="line due"><dt>Balance due</dt><dd>'+inr(j.balance)+'</dd></div></dl>';
+    });
+  }
+  ['event_date','session'].forEach(function(id){$(id).addEventListener('change',function(){checkAvail();quote()})});
+  ['guests','decor','package_id'].forEach(function(id){$(id).addEventListener('input',quote)});
+  checkAvail(); quote();
+})();
+</script>
+{% endblock %}

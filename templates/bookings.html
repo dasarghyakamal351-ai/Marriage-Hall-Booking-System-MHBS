@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<h2 style="margin-top:2rem">All bookings</h2>
+{% if bookings %}
+<div class="table-scroll">
+<table>
+  <thead><tr>
+    <th>#</th><th>Customer</th><th>Hall</th><th>Date and session</th><th>Package</th>
+    <th class="num">Guests</th><th class="num">Total</th><th class="num">Advance</th><th class="num">Balance due</th><th>Status</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for b in bookings %}
+    <tr>
+      <td>{{ b.id }}</td>
+      <td>{{ b.customer_name }}<div class="hint">{{ b.phone }}</div></td>
+      <td>{{ b.hall_name }}<div class="hint">{{ b.locality }}</div></td>
+      <td>{{ b.event_date|fdate }}<div class="hint">{{ b.session }}</div></td>
+      <td>{{ b.package_name }}<div class="hint">Decor: {{ b.decor }}</div></td>
+      <td class="num">{{ b.guests }}</td>
+      <td class="num">{{ b.total|inr }}</td>
+      <td class="num">{{ b.advance|inr }}</td>
+      <td class="num">{{ b.balance|inr }}</td>
+      <td>{% if b.status=='Confirmed' %}<span class="badge free">Confirmed</span>{% else %}<span class="badge cancelled">Cancelled</span>{% endif %}</td>
+      <td>{% if b.status=='Confirmed' %}
+        <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}"
+              onsubmit="return confirm('Cancel booking #{{ b.id }} and release the hall slot?')">
+          <button class="btn ghost small" type="submit">Cancel and release</button>
+        </form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No bookings yet. <a href="{{ url_for('index') }}">Find a hall</a> to make the first one.</p>
+{% endif %}
+{% endblock %}
